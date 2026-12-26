@@ -3,13 +3,27 @@
  * to mutate it. Components consume this rather than touching storage directly.
  */
 import { useCallback, useEffect, useState } from "react";
-import type { Entry, ISODate, RoomKey } from "../types";
-import { loadEntries, saveEntries, makeEntry } from "../lib/entries";
+import type { Entry, EntryChanges, ISODate, RoomKey } from "../types";
+import {
+  loadEntries,
+  saveEntries,
+  makeEntry,
+  applyChanges,
+  moveEntry as moveInDay,
+} from "../lib/entries";
 
 export interface UseEntries {
   entries: Entry[];
   addEntry: (room: RoomKey, who: string, what: string, date: ISODate) => void;
-  deleteEntry: (id: string) => void;
+  updateEntry: (id: string, changes: EntryChanges) => void;
+  /** File several entries under another day. */
+  moveToDate: (ids: string[], date: ISODate) => void;
+  /** Move an entry one place up (-1) or down (+1) within its day. */
+  moveEntry: (id: string, step: -1 | 1) => void;
+  deleteEntries: (ids: string[]) => void;
+  /** Put entries back as they were: re-adds deleted ones, reverts changed ones (undo). */
+  restoreEntries: (previous: Entry[]) => void;
+  importEntries: (added: Entry[]) => void;
 }
 
 export function useEntries(): UseEntries {
@@ -27,9 +41,47 @@ export function useEntries(): UseEntries {
     [],
   );
 
-  const deleteEntry = useCallback((id: string) => {
-    setEntries((prev) => prev.filter((e) => e.id !== id));
+  const updateEntry = useCallback((id: string, changes: EntryChanges) => {
+    setEntries((prev) => prev.map((e) => (e.id === id ? applyChanges(e, changes) : e)));
   }, []);
 
-  return { entries, addEntry, deleteEntry };
+  const moveToDate = useCallback((ids: string[], date: ISODate) => {
+    const moving = new Set(ids);
+    setEntries((prev) => prev.map((e) => (moving.has(e.id) ? { ...e, date } : e)));
+  }, []);
+
+  const moveEntry = useCallback((id: string, step: -1 | 1) => {
+    setEntries((prev) => moveInDay(prev, id, step));
+  }, []);
+
+  const deleteEntries = useCallback((ids: string[]) => {
+    const gone = new Set(ids);
+    setEntries((prev) => prev.filter((e) => !gone.has(e.id)));
+  }, []);
+
+  const restoreEntries = useCallback((previous: Entry[]) => {
+    const before = new Map(previous.map((e) => [e.id, e]));
+    setEntries((prev) => {
+      const present = new Set(prev.map((e) => e.id));
+      return [
+        ...prev.map((e) => before.get(e.id) ?? e),
+        ...previous.filter((e) => !present.has(e.id)),
+      ];
+    });
+  }, []);
+
+  const importEntries = useCallback((added: Entry[]) => {
+    setEntries((prev) => [...prev, ...added]);
+  }, []);
+
+  return {
+    entries,
+    addEntry,
+    updateEntry,
+    moveToDate,
+    moveEntry,
+    deleteEntries,
+    restoreEntries,
+    importEntries,
+  };
 }

@@ -35,6 +35,10 @@ export const S: Record<string, CSSProperties> = {
   exportBar: { marginTop: 22, display: "flex", flexDirection: "column", gap: 6, alignItems: "center" },
   expBtn: { fontFamily: mono, fontSize: 13, border: "1px solid", padding: "11px 16px", borderRadius: 10, width: "100%", cursor: "pointer", letterSpacing: "0.04em" },
   expMeta: { fontSize: 11 },
+  importNote: { width: "100%", border: "1px solid", borderRadius: 10, padding: "10px 12px", fontSize: 12.5, lineHeight: 1.45, display: "flex", gap: 10, alignItems: "flex-start" },
+  importText: { flex: 1 },
+  linkBtn: { background: "none", border: "none", padding: 0, color: "inherit", font: "inherit", fontWeight: 700, textDecoration: "underline", cursor: "pointer" },
+  closeBtn: { background: "none", border: "none", cursor: "pointer", fontSize: 13, padding: 2, opacity: 0.7, flex: "0 0 auto" },
   foot: { textAlign: "center", fontSize: 11, marginTop: 22, lineHeight: 1.5, padding: "0 10px" },
 
   back: { fontSize: 13, background: "none", border: "none", padding: "4px 0", cursor: "pointer", letterSpacing: "0.02em" },
@@ -69,6 +73,8 @@ export const S: Record<string, CSSProperties> = {
 
   fields: { display: "flex", flexDirection: "column", gap: 8, marginTop: 18 },
   input: { border: "1px solid", borderRadius: 10, padding: "12px 14px", fontSize: 14.5, outline: "none", width: "100%", boxSizing: "border-box" },
+  /** Added to `input` for a text box that grows with its text (see AutoTextarea). */
+  textarea: { resize: "none", display: "block", fontFamily: "inherit", lineHeight: 1.4, maxHeight: 200, overflowY: "auto" },
 
   stub: { marginTop: 16, fontFamily: mono, fontSize: 14, color: "var(--accent)", textAlign: "center", borderTop: "1px dashed", borderBottom: "1px dashed", padding: "12px 0", letterSpacing: "0.01em" },
 
@@ -77,10 +83,31 @@ export const S: Record<string, CSSProperties> = {
   logCount: { fontSize: 12 },
   empty: { fontSize: 13.5, textAlign: "center", padding: "26px 16px", lineHeight: 1.5 },
   list: { listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 6 },
-  row: { display: "flex", alignItems: "center", gap: 10, borderRadius: 9, padding: "11px 12px" },
+  row: { display: "flex", alignItems: "center", gap: 10, borderRadius: 9, padding: "11px 12px", width: "100%", border: "none", textAlign: "left", color: "inherit", font: "inherit", cursor: "pointer" },
   rowBar: { width: 3, alignSelf: "stretch", borderRadius: 3, flex: "0 0 auto" },
-  rowBody: { fontSize: 14, flex: 1, lineHeight: 1.35 },
-  del: { background: "none", border: "none", cursor: "pointer", fontSize: 13, padding: 4, opacity: 0.55 },
+  rowBody: { fontSize: 14, flex: 1, lineHeight: 1.35, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
+  rowEdit: { fontSize: 13, padding: 4, opacity: 0.55, flex: "0 0 auto" },
+  listHint: { fontSize: 11.5, textAlign: "center", marginTop: 10 },
+
+  editor: { display: "flex", flexDirection: "column", gap: 8, borderRadius: 9, padding: 12, border: "1px solid var(--accent)" },
+  editDate: { display: "inline-flex", alignItems: "center", gap: 8, alignSelf: "flex-start", border: "1px solid", borderRadius: 8, padding: "7px 10px", background: "none", color: "inherit", fontSize: 13.5, fontWeight: 600, cursor: "pointer" },
+  editActions: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginTop: 2 },
+  iconBtn: { width: 36, height: 36, border: "1px solid", borderRadius: 8, background: "none", color: "inherit", fontSize: 16, cursor: "pointer", flex: "0 0 auto" },
+  textBtn: { height: 36, padding: "0 12px", border: "1px solid", borderRadius: 8, background: "none", color: "inherit", fontSize: 13.5, fontWeight: 600, cursor: "pointer" },
+  savedNote: { fontSize: 12, letterSpacing: "0.02em" },
+  spacer: { flex: 1 },
+
+  /** Room padding while the selection bar covers the bottom of the screen. */
+  selRoom: { paddingBottom: 130 },
+  check: { width: 22, height: 22, borderRadius: "50%", border: "1.5px solid", display: "inline-flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 13, fontWeight: 800, flex: "0 0 auto" },
+  selBar: { position: "fixed", left: "50%", bottom: "calc(12px + env(safe-area-inset-bottom))", transform: "translateX(-50%)", width: "calc(100% - 24px)", maxWidth: 456, border: "1px solid", borderRadius: 14, padding: 10, display: "flex", flexDirection: "column", gap: 8, boxShadow: "0 8px 28px rgba(0,0,0,.35)", zIndex: 9 },
+  selHead: { display: "flex", alignItems: "center", gap: 8, paddingLeft: 2 },
+  selCount: { fontSize: 14.5, fontWeight: 700 },
+  selActions: { display: "flex", gap: 8 },
+  selAction: { flex: 1, height: 42 },
+
+  toast: { position: "fixed", left: "50%", bottom: "calc(16px + env(safe-area-inset-bottom))", transform: "translateX(-50%)", width: "calc(100% - 36px)", maxWidth: 444, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "12px 14px", borderRadius: 10, fontSize: 14, boxShadow: "0 6px 24px rgba(0,0,0,.35)", zIndex: 10 },
+  toastBtn: { background: "none", border: "none", color: "inherit", fontWeight: 800, fontSize: 13, letterSpacing: "0.06em", textTransform: "uppercase", cursor: "pointer", padding: "4px 2px" },
 
   statRow: { display: "flex", gap: 10, marginTop: 20 },
   statBig: { flex: 1, border: "1px solid", borderRadius: 12, padding: "16px 14px", textAlign: "center" },
@@ -133,12 +160,17 @@ export function globalCss(pal: Palette): string {
 .calday:hover { background: ${pal.line}; }
 .calnav { background: none; border: none; font-size: 22px; cursor: pointer; width: 34px; height: 34px; line-height: 1; }
 .calnav:hover { color: var(--accent) !important; }
-.del:hover { opacity: 1 !important; }
+.row:disabled { cursor: default; }
+.iconbtn:disabled { opacity: .35; cursor: default; }
+.iconbtn:hover:not(:disabled), .textbtn:hover, .editdate:hover { border-color: var(--accent) !important; }
+.toast, .selbar { animation: toastin .25s ease; }
+.row { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+@keyframes toastin { from{opacity:0; transform:translate(-50%, 8px);} to{opacity:1; transform:translate(-50%, 0);} }
 .themebtn:hover { border-color: var(--accent) !important; color: var(--accent) !important; }
 .exp:hover:not(:disabled) { border-color: var(--accent) !important; }
 .exp:disabled { opacity: .45; cursor: not-allowed; }
-.ghost:focus-visible, .bigbtn:focus-visible, .roomcard:focus-visible, .calday:focus-visible { outline: 2px solid var(--accent,#888); outline-offset: 2px; }
+.ghost:focus-visible, .bigbtn:focus-visible, .roomcard:focus-visible, .calday:focus-visible, .row:focus-visible { outline: 2px solid var(--accent,#888); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
-input::placeholder { color: ${pal.dim}; }
+input::placeholder, textarea::placeholder { color: ${pal.dim}; }
 `;
 }

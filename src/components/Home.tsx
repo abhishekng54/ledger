@@ -6,16 +6,21 @@ import { ROOM_LIST } from "../rooms";
 import { countsByRoom } from "../lib/entries";
 import { ThemeToggle } from "./ThemeToggle";
 import { ExportBar } from "./ExportBar";
+import { ImportBar } from "./ImportBar";
 
 export function Home({
   entries,
   onPick,
+  onImport,
+  onUndoImport,
   theme,
   onToggleTheme,
   palette,
 }: {
   entries: Entry[];
   onPick: (room: RoomKey) => void;
+  onImport: (added: Entry[]) => void;
+  onUndoImport: (ids: string[]) => void;
   theme: ThemeName;
   onToggleTheme: () => void;
   palette: Palette;
@@ -56,6 +61,7 @@ export function Home({
       </div>
 
       <ExportBar entries={entries} palette={palette} />
+      <ImportBar entries={entries} onImport={onImport} onUndo={onUndoImport} palette={palette} />
       <footer style={{ ...S.foot, color: palette.dim }}>{STRINGS.app.footer}</footer>
     </>
   );

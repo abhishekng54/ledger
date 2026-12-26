@@ -6,9 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Edit entries: tap an entry to change its details or its date, move it up or down, or delete it. Changes save as you make them, and a tap anywhere else closes the editor.
+- Select several entries: press and hold one, tap the others (or Select all), then delete them or move them to another date at once.
+- Undo after deleting entries or moving them to another date.
+- Import from a CSV file, such as a Ledger export from another phone or from the earlier `com.theledger.app` build. Entries already in your ledger are skipped, rows that can't be read are listed by row number, and the import can be undone.
+
 ### Changed
 
 - The title on the home screen now reads "Ledger", matching the app's name.
+- The detail box wraps long text and grows as you type, so the whole entry stays in view. Shift+Enter adds a line break.
+- The export keeps the order you give entries within a day, so importing the file restores it.
+- The Vault in Bit My Tongue lists lines by the date they're filed under, newest first, in the order you set.
+
+### Fixed
+
+- The Android back button goes back instead of closing the app: it closes an open editor, calendar or selection, then returns from an account to the home screen.
 
 ## [0.0.1] - 2026-10-13
 

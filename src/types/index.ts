@@ -24,9 +24,17 @@ export interface Entry {
   who: string;
   /** Optional free-text detail / the line. */
   what: string;
-  /** Creation timestamp (ms epoch) for ordering within a day. */
+  /** Creation timestamp (ms epoch). Exported as `logged_at`. */
   ts: number;
+  /**
+   * Position within its day, higher first. Set when the user moves an entry up
+   * or down (or on import); until then the entry is ordered by `ts`.
+   */
+  order?: number;
 }
+
+/** The parts of an entry the user can edit. */
+export type EntryChanges = Pick<Entry, "who" | "what" | "date">;
 
 /** A colour palette for one theme. */
 export interface Palette {
