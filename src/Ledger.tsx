@@ -3,6 +3,7 @@ import type { RoomKey } from "./types";
 import { S, globalCss } from "./styles/styles";
 import { useEntries } from "./hooks/useEntries";
 import { useTheme } from "./hooks/useTheme";
+import { useBackLayer } from "./hooks/useBackLayer";
 import { todayISO } from "./lib/date";
 import { Home } from "./components/Home";
 import { Room } from "./components/Room";
@@ -12,11 +13,23 @@ import { Room } from "./components/Room";
  * theme concerns to hooks. `room === null` means the home screen.
  */
 export default function Ledger() {
-  const { entries, addEntry, deleteEntry } = useEntries();
+  const {
+    entries,
+    addEntry,
+    updateEntry,
+    moveToDate,
+    moveEntry,
+    deleteEntries,
+    restoreEntries,
+    importEntries,
+  } = useEntries();
   const { theme, palette, toggleTheme } = useTheme();
 
   const [room, setRoom] = useState<RoomKey | null>(null);
   const [date, setDate] = useState(todayISO());
+
+  // In a room, back returns to the home screen instead of leaving the app.
+  useBackLayer(room !== null, () => setRoom(null));
 
   const openRoom = (r: RoomKey) => {
     setRoom(r);
@@ -31,6 +44,8 @@ export default function Ledger() {
           <Home
             entries={entries}
             onPick={openRoom}
+            onImport={importEntries}
+            onUndoImport={deleteEntries}
             theme={theme}
             onToggleTheme={toggleTheme}
             palette={palette}
@@ -43,7 +58,11 @@ export default function Ledger() {
             setDate={setDate}
             onBack={() => setRoom(null)}
             onAdd={addEntry}
-            onDelete={deleteEntry}
+            onUpdate={updateEntry}
+            onMoveToDate={moveToDate}
+            onMove={moveEntry}
+            onDelete={deleteEntries}
+            onRestore={restoreEntries}
             theme={theme}
             onToggleTheme={toggleTheme}
             palette={palette}

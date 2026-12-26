@@ -16,6 +16,7 @@ import type { Entry } from "../types";
 import { CSV } from "../constants/config";
 import { ROOMS } from "../rooms";
 import { todayISO } from "./date";
+import { compareDisplay } from "./entries";
 
 /** Escape a single CSV cell (quote if it contains delimiters/quotes/newlines). */
 function csvCell(value: unknown): string {
@@ -23,12 +24,16 @@ function csvCell(value: unknown): string {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-/** Build the CSV string for the given entries (sorted by date, then time). */
+/**
+ * Build the CSV string for the given entries: by date, and within a day from
+ * the bottom of the list to the top (oldest first unless moved), which is the
+ * order import reads back.
+ */
 export function buildCsv(entries: Entry[]): string {
   const header = [...CSV.columns];
   const rows = entries
     .slice()
-    .sort((a, b) => a.date.localeCompare(b.date) || a.ts - b.ts)
+    .sort((a, b) => a.date.localeCompare(b.date) || compareDisplay(b, a))
     .map((e) => [
       ROOMS[e.room]?.config.name ?? e.room,
       e.date,

@@ -18,7 +18,7 @@ const config: RoomConfig = {
   glyph: "RCPT",
   needsWho: true,
   placeholderWho: "Who did you dirty?",
-  placeholderWhat: "What'd they do? (one line)",
+  placeholderWhat: "What'd they do?",
 };
 
 function ReceiptsStats({ config, entries, palette }: RoomStatsProps) {

@@ -1,11 +1,17 @@
 import { useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
-import type { Entry, ISODate, Palette, RoomConfig } from "../types";
+import type { Entry, EntryChanges, ISODate, Palette, RoomConfig } from "../types";
 import { STRINGS } from "../constants/strings";
 import { HAPTIC_MS } from "../constants/config";
 import { S } from "../styles/styles";
 import { isToday, prettyDate } from "../lib/date";
 import { selectVoiceLine } from "../lib/voice";
+import { useBackLayer } from "../hooks/useBackLayer";
 import { Calendar } from "./Calendar";
+import { EntryEditor } from "./EntryEditor";
+import { EntryRow } from "./EntryRow";
+import { SelectionBar } from "./SelectionBar";
+import { AutoTextarea } from "./ui/AutoTextarea";
+import { Toast, type ToastState } from "./ui/Toast";
 
 interface Stub {
   line: string;
@@ -18,7 +24,11 @@ export function LogTab({
   setDate,
   dayEntries,
   onAdd,
+  onUpdate,
+  onMoveToDate,
+  onMove,
   onDelete,
+  onRestore,
   palette,
 }: {
   config: RoomConfig;
@@ -26,7 +36,11 @@ export function LogTab({
   setDate: (d: ISODate) => void;
   dayEntries: Entry[];
   onAdd: (room: RoomConfig["key"], who: string, what: string, date: ISODate) => void;
-  onDelete: (id: string) => void;
+  onUpdate: (id: string, changes: EntryChanges) => void;
+  onMoveToDate: (ids: string[], date: ISODate) => void;
+  onMove: (id: string, step: -1 | 1) => void;
+  onDelete: (ids: string[]) => void;
+  onRestore: (previous: Entry[]) => void;
   palette: Palette;
 }) {
   const [who, setWho] = useState("");
@@ -34,10 +48,21 @@ export function LogTab({
   const [stub, setStub] = useState<Stub | null>(null);
   const [showCal, setShowCal] = useState(false);
   const [bump, setBump] = useState(0);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [toast, setToast] = useState<ToastState | null>(null);
   const whoRef = useRef<HTMLInputElement>(null);
 
   const today = isToday(date);
   const dayCount = dayEntries.length;
+  // Only entries still on this day's list can be in edit or selected.
+  const editing = dayEntries.some((e) => e.id === editingId);
+  const picked = dayEntries.filter((e) => selected.has(e.id));
+  const selecting = picked.length > 0;
+
+  useBackLayer(showCal, () => setShowCal(false));
+  useBackLayer(editing, () => setEditingId(null));
+  useBackLayer(selecting, () => setSelected(new Set()));
 
   const fire = () => {
     // Receipts requires a "who"; nudge focus instead of logging an empty offender.
@@ -65,8 +90,51 @@ export function LogTab({
     navigator.vibrate?.(HAPTIC_MS);
   };
 
+  // Enter logs; Shift+Enter adds a line break in the detail box.
+  const fireOnEnter = (e: KeyboardEvent) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      fire();
+    }
+  };
+
+  /** Notice with an Undo that puts `previous` back as it was. */
+  const undoable = (message: string, previous: Entry[]) =>
+    setToast({ message, action: { label: STRINGS.edit.undo, run: () => onRestore(previous) } });
+
+  const change = (entry: Entry, changes: EntryChanges) => {
+    onUpdate(entry.id, changes);
+    if (changes.date !== entry.date) {
+      // It now lives on another day, so it leaves this list.
+      setEditingId(null);
+      undoable(STRINGS.edit.movedTo(1, prettyDate(changes.date)), [entry]);
+    }
+  };
+
+  const remove = (gone: Entry[]) => {
+    onDelete(gone.map((e) => e.id));
+    setEditingId(null);
+    setSelected(new Set());
+    undoable(STRINGS.edit.deleted(gone.length), gone);
+  };
+
+  const moveTo = (moving: Entry[], d: ISODate) => {
+    if (d === date) return;
+    onMoveToDate(moving.map((e) => e.id), d);
+    setSelected(new Set());
+    undoable(STRINGS.edit.movedTo(moving.length, prettyDate(d)), moving);
+  };
+
+  const toggle = (id: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
   return (
-    <div>
+    <div style={selecting ? S.selRoom : undefined}>
       {/* Date selector — clearly tappable, opens the calendar */}
       <button
         className="ghost datebtn"
@@ -92,6 +160,8 @@ export function LogTab({
             setDate(d);
             setShowCal(false);
             setStub(null);
+            setEditingId(null);
+            setSelected(new Set());
           }}
         />
       )}
@@ -117,16 +187,18 @@ export function LogTab({
             value={who}
             onChange={(e: ChangeEvent<HTMLInputElement>) => setWho(e.target.value)}
             placeholder={config.placeholderWho}
-            onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => e.key === "Enter" && fire()}
+            onKeyDown={fireOnEnter}
+            enterKeyHint="done"
           />
         )}
-        <input
+        <AutoTextarea
           className="fld"
           style={{ ...S.input, background: palette.paper, borderColor: palette.line, color: palette.text }}
           value={what}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => setWhat(e.target.value)}
+          onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setWhat(e.target.value)}
           placeholder={config.placeholderWhat}
-          onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => e.key === "Enter" && fire()}
+          onKeyDown={fireOnEnter}
+          enterKeyHint="done"
         />
       </div>
 
@@ -149,27 +221,59 @@ export function LogTab({
           {today ? STRINGS.log.emptyToday : STRINGS.log.emptyPast}
         </div>
       ) : (
-        <ul style={S.list}>
-          {dayEntries.map((e) => (
-            <li key={e.id} style={{ ...S.row, background: palette.paper }}>
-              <span style={{ ...S.rowBar, background: config.accent }} />
-              <span style={S.rowBody}>
-                {e.who && <b style={{ color: config.accent }}>{e.who}</b>}
-                {e.who && e.what && " — "}
-                {e.what || (!e.who && <i style={{ color: palette.dim }}>{STRINGS.log.detailFallback}</i>)}
-              </span>
-              <button
-                className="ghost del"
-                style={{ ...S.del, color: palette.dim }}
-                onClick={() => onDelete(e.id)}
-                aria-label="Delete entry"
-              >
-                ✕
-              </button>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul style={S.list}>
+            {dayEntries.map((e, i) => (
+              <li key={e.id}>
+                {e.id === editingId && !selecting ? (
+                  <EntryEditor
+                    config={config}
+                    entry={e}
+                    canMoveUp={i > 0}
+                    canMoveDown={i < dayEntries.length - 1}
+                    onChange={(changes) => change(e, changes)}
+                    onDone={() => setEditingId(null)}
+                    onDelete={() => remove([e])}
+                    onMove={(step) => onMove(e.id, step)}
+                    palette={palette}
+                  />
+                ) : (
+                  <EntryRow
+                    entry={e}
+                    config={config}
+                    palette={palette}
+                    selecting={selecting}
+                    selected={selected.has(e.id)}
+                    onTap={() => (selecting ? toggle(e.id) : setEditingId(e.id))}
+                    onHold={() => {
+                      setEditingId(null);
+                      toggle(e.id);
+                    }}
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+          {!editing && !selecting && (
+            <div style={{ ...S.listHint, color: palette.dim }}>{STRINGS.log.hintEdit}</div>
+          )}
+        </>
       )}
+
+      {selecting && (
+        <SelectionBar
+          count={picked.length}
+          total={dayEntries.length}
+          date={date}
+          accent={config.accent}
+          onSelectAll={() => setSelected(new Set(dayEntries.map((e) => e.id)))}
+          onClear={() => setSelected(new Set())}
+          onMoveTo={(d) => moveTo(picked, d)}
+          onDelete={() => remove(picked)}
+          palette={palette}
+        />
+      )}
+      <Toast toast={toast} onDismiss={() => setToast(null)} palette={palette} />
     </div>
   );
 }

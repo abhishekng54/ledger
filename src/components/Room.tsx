@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties } from "react";
-import type { Entry, ISODate, Palette, RoomKey, ThemeName } from "../types";
+import type { Entry, EntryChanges, ISODate, Palette, RoomKey, ThemeName } from "../types";
 import { STRINGS } from "../constants/strings";
 import { S } from "../styles/styles";
 import { ROOMS } from "../rooms";
@@ -17,7 +17,11 @@ export function Room({
   setDate,
   onBack,
   onAdd,
+  onUpdate,
+  onMoveToDate,
+  onMove,
   onDelete,
+  onRestore,
   theme,
   onToggleTheme,
   palette,
@@ -28,7 +32,11 @@ export function Room({
   setDate: (d: ISODate) => void;
   onBack: () => void;
   onAdd: (room: RoomKey, who: string, what: string, date: ISODate) => void;
-  onDelete: (id: string) => void;
+  onUpdate: (id: string, changes: EntryChanges) => void;
+  onMoveToDate: (ids: string[], date: ISODate) => void;
+  onMove: (id: string, step: -1 | 1) => void;
+  onDelete: (ids: string[]) => void;
+  onRestore: (previous: Entry[]) => void;
   theme: ThemeName;
   onToggleTheme: () => void;
   palette: Palette;
@@ -89,7 +97,11 @@ export function Room({
           setDate={setDate}
           dayEntries={dayEntries}
           onAdd={onAdd}
+          onUpdate={onUpdate}
+          onMoveToDate={onMoveToDate}
+          onMove={onMove}
           onDelete={onDelete}
+          onRestore={onRestore}
           palette={palette}
         />
       ) : (

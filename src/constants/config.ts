@@ -27,3 +27,6 @@ export const CSV = {
 
 /** Haptic feedback duration on a successful log (ms). */
 export const HAPTIC_MS = 18;
+
+/** How long a notice such as "Entry deleted. Undo" stays up (ms). */
+export const TOAST_MS = 6000;

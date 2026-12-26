@@ -7,7 +7,7 @@ import { useMemo } from "react";
 import type { RoomConfig, RoomModule, RoomStatsProps } from "../types";
 import { S } from "../styles/styles";
 import { prettyDate } from "../lib/date";
-import { countInMonth } from "../lib/entries";
+import { compareDisplay, countInMonth } from "../lib/entries";
 import { StatBig, ShareNote, EmptyStats } from "../components/ui/Primitives";
 
 const config: RoomConfig = {
@@ -25,7 +25,7 @@ const config: RoomConfig = {
 
 function TongueStats({ config, entries, palette }: RoomStatsProps) {
   const vault = useMemo(
-    () => entries.filter((e) => e.what).sort((a, b) => b.ts - a.ts),
+    () => entries.filter((e) => e.what).sort((a, b) => b.date.localeCompare(a.date) || compareDisplay(a, b)),
     [entries],
   );
   const monthCount = useMemo(() => countInMonth(entries), [entries]);

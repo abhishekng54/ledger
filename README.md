@@ -32,8 +32,9 @@ It does this with a deadpan sense of humour. Every log is answered with a short 
 
 - **Tap first, type optional.** One tap logs an entry and plays a voice line; the details are optional and never block logging.
 - **Any date.** Log to today or pick a day from the calendar.
+- **Change anything.** Tap an entry to edit it; changes save as you type. Move it up or down in the day's list, change its date or delete it. Press and hold to select several entries and delete them or change their date at once. Deleting and changing dates can be undone.
 - **Light and dark themes.** The app follows your phone's setting until you pick one with the toggle, and then remembers your choice.
-- **Export.** Save or share every entry as a CSV file that opens correctly in Excel. On Android it opens the share sheet.
+- **Export and import.** Save or share every entry as a CSV file that opens correctly in Excel (on Android it opens the share sheet), and import a CSV to restore a backup or move to a new phone. Importing the same file twice doesn't duplicate entries.
 - **Private by design.** No account, no ads, no tracking, and it works fully offline.
 
 ## Download and install
@@ -48,11 +49,11 @@ It needs Android 6.0 or newer. What changed in each version is listed on the [re
 
 If you previously installed a build signed with a different key, uninstall it first. Developers can also install with `adb install -r ledger-<version>.apk`.
 
-The application ID is `io.github.abhishekng54.ledger`. An earlier build with the ID `com.theledger.app` is a separate app and is not upgraded: export a CSV from it, then uninstall it.
+The application ID is `io.github.abhishekng54.ledger`. An earlier build with the ID `com.theledger.app` is a separate app and is not upgraded: export a CSV from it, import that file into Ledger (**Import from CSV** on the home screen), then uninstall the old app.
 
 ## Privacy
 
-No network calls, no analytics, no accounts. Entries are stored in the app's local storage on your device, so they are removed if you uninstall the app or clear its data. Use the CSV export to keep a copy.
+No network calls, no analytics, no accounts. Entries are stored in the app's local storage on your device, so they are removed if you uninstall the app or clear its data. Use the CSV export to keep a copy, and **Import from CSV** to restore it.
 
 ---
 
@@ -178,17 +179,20 @@ src/
 │   ├── storage.ts    Offline storage (localStorage with an in-memory fallback)
 │   ├── entries.ts    Data model: persistence, CRUD, selectors
 │   ├── voice.ts      Voice-line selection
-│   └── csv.ts        CSV build, plus the browser and native export paths
+│   ├── csv.ts        CSV build, plus the browser and native export paths
+│   ├── csvImport.ts  CSV import: parsing, validation, skipping duplicates
+│   └── backStack.ts  Back button: one history entry per open screen or panel
 ├── hooks/
 │   ├── useEntries.ts Entries state, persistence and actions
-│   └── useTheme.ts   Theme state: follows the device until the user toggles
+│   ├── useTheme.ts   Theme state: follows the device until the user toggles
+│   └── useBackLayer.ts Lets back close a screen or panel
 ├── rooms/            One file per room: config and its own Stats renderer
 │   ├── index.ts      Room registry, the one place to add a room
 │   ├── receipts.tsx
 │   ├── tongue.tsx
 │   └── L.tsx
-├── components/       Presentational React (Home, Room, LogTab, Calendar, ...)
-│   └── ui/           Shared primitives
+├── components/       Presentational React (Home, Room, LogTab, EntryRow, EntryEditor, SelectionBar, ImportBar, ...)
+│   └── ui/           Shared primitives (AutoTextarea, Toast, ...)
 ├── styles/styles.ts  Style tokens and themed global CSS
 └── Ledger.tsx        Root: wires hooks and routing
 ```
