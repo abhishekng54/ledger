@@ -1,7 +1,7 @@
 {
   "name": "ledger",
   "private": true,
-  "version": "0.0.1",
+  "version": "0.1.0",
   "type": "module",
   "description": "Ledger — a private, offline emotional ledger. Log grudges, unsaid words and setbacks, and see the patterns.",
   "scripts": {

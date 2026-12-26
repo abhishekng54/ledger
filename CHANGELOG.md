@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-26
+
 ### Added
 
 - Edit entries: tap an entry to change its details or its date, move it up or down, or delete it. Changes save as you make them, and a tap anywhere else closes the editor.
@@ -35,5 +37,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Export of every entry to a CSV file that opens correctly in Excel. On Android it opens the share sheet.
 - Works fully offline, with no account, ads or tracking. Requires Android 6.0 or newer.
 
-[Unreleased]: https://github.com/abhishekng54/ledger/compare/v0.0.1...HEAD
+[Unreleased]: https://github.com/abhishekng54/ledger/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/abhishekng54/ledger/compare/v0.0.1...v0.1.0
 [0.0.1]: https://github.com/abhishekng54/ledger/releases/tag/v0.0.1
